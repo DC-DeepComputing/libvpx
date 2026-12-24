@@ -26,7 +26,7 @@ static unsigned sad_rvv(const uint8_t *src, int src_stride,
       vuint8m1_t hi = __riscv_vmaxu_vv_u8m1(a, b, v);
       vuint8m1_t lo = __riscv_vminu_vv_u8m1(a, b, v);
       vuint8m1_t d = __riscv_vsub_vv_u8m1(hi, lo, v);
-      acc = __riscv_vwaddu_wv_u16m2(acc, d, v);
+      acc = __riscv_vwaddu_wv_u16m2_tu(acc, acc, d, v);
       x += (int)v;
     }
     src += src_stride;
@@ -55,7 +55,7 @@ static unsigned sad_rvv_small(const uint8_t *src, int src_stride,
       vuint8mf2_t b = __riscv_vle8_v_u8mf2(ref + x, v);
       vuint8mf2_t hi = __riscv_vmaxu_vv_u8mf2(a, b, v);
       vuint8mf2_t lo = __riscv_vminu_vv_u8mf2(a, b, v);
-      acc = __riscv_vwaddu_wv_u16m1(acc, __riscv_vsub_vv_u8mf2(hi, lo, v), v);
+      acc = __riscv_vwaddu_wv_u16m1_tu(acc, acc, __riscv_vsub_vv_u8mf2(hi, lo, v), v);
       x += (int)v;
     }
     src += src_stride;

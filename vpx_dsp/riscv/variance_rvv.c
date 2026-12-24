@@ -23,8 +23,7 @@ void vpx_variance_rvv(const uint8_t *src, int src_stride, const uint8_t *ref,
   int rows_since = 0;
   size_t vlmax;
   vint32m4_t acc_ss, acc_s;
-  int32_t tmp_ss[64], tmp_s[64];
-  int y, x, i;
+  int y, x;
 
   vlmax = __riscv_vsetvl_e8m1((size_t)w);
   acc_ss = __riscv_vmv_v_x_i32m4(0, vlmax);
@@ -44,8 +43,8 @@ void vpx_variance_rvv(const uint8_t *src, int src_stride, const uint8_t *ref,
           __riscv_vreinterpret_v_u16m2_i16m2(__riscv_vzext_vf2_u16m2(vb, vl));
       vint16m2_t d = __riscv_vsub_vv_i16m2(da, db, vl);
 
-      acc_s = __riscv_vwadd_wv_i32m4(acc_s, d, vl);
-      acc_ss = __riscv_vwmacc_vv_i32m4(acc_ss, d, d, vl);
+      acc_s = __riscv_vwadd_wv_i32m4_tu(acc_s, acc_s, d, vl);
+      acc_ss = __riscv_vwmacc_vv_i32m4_tu(acc_ss, d, d, vl);
     }
 
     src += src_stride;
@@ -53,12 +52,11 @@ void vpx_variance_rvv(const uint8_t *src, int src_stride, const uint8_t *ref,
     ++rows_since;
 
     if (rows_since == rows_per_flush || y == h - 1) {
-      __riscv_vse32_v_i32m4(tmp_ss, acc_ss, vlmax);
-      __riscv_vse32_v_i32m4(tmp_s, acc_s, vlmax);
-      for (i = 0; i < (int)vlmax; ++i) {
-        tss += tmp_ss[i];
-        tsum += tmp_s[i];
-      }
+      vint32m1_t z = __riscv_vmv_v_x_i32m1(0, vlmax);
+      tss += __riscv_vmv_x_s_i32m1_i32(
+          __riscv_vredsum_vs_i32m4_i32m1(acc_ss, z, vlmax));
+      tsum += __riscv_vmv_x_s_i32m1_i32(
+          __riscv_vredsum_vs_i32m4_i32m1(acc_s, z, vlmax));
       acc_ss = __riscv_vmv_v_x_i32m4(0, vlmax);
       acc_s = __riscv_vmv_v_x_i32m4(0, vlmax);
       rows_since = 0;
